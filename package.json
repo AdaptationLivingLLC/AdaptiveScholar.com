@@ -1,0 +1,24 @@
+{
+  "name": "adaptive-scholar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Adaptive Scholar by Adaptive AI \u2014 an Adaptation Living LLC company. AI study companion with reality-checked answers.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @adaptive-scholar/web",
+    "build": "npm run build -w @adaptive-scholar/web",
+    "start": "npm run start -w @adaptive-scholar/web",
+    "build:extension": "npm run build -w @adaptive-scholar/extension",
+    "test": "npm run test -w @adaptive-scholar/web && npm run test -w @adaptive-scholar/extension",
+    "typecheck": "npm run typecheck -w @adaptive-scholar/web && npm run typecheck -w @adaptive-scholar/extension",
+    "admin:promote": "node scripts/set-admin.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "author": "Adaptation Living LLC",
+  "license": "UNLICENSED"
+}

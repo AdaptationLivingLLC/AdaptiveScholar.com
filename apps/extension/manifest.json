@@ -1,0 +1,118 @@
+{
+  "manifest_version": 3,
+  "name": "Adaptive Scholar \u2014 AI Study Companion by Adaptive AI",
+  "short_name": "Adaptive Scholar",
+  "version": "1.0.0",
+  "description": "Highlight or double-click a question on Canvas, Blackboard, Moodle, Brightspace, and more to get a visible, fact-checked, step-by-step explanation. By Adaptive AI \u2014 an Adaptation Living LLC company.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "storage",
+    "sidePanel",
+    "alarms",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "https://adaptivescholar.app/*",
+    "https://*.adaptivescholar.app/*",
+    "http://localhost:3000/*",
+    "http://127.0.0.1:3000/*",
+    "https://*.vercel.app/*",
+    "*://*.instructure.com/*",
+    "*://*.canvaslms.com/*",
+    "*://*.blackboard.com/*",
+    "*://*.blackboardlearn.com/*",
+    "*://*.moodlecloud.com/*",
+    "*://*.brightspace.com/*",
+    "*://*.d2l.com/*",
+    "*://*.schoology.com/*",
+    "*://*.aleks.com/*",
+    "*://*.knewton.com/*",
+    "*://*.learnosity.com/*",
+    "*://*.deltamath.com/*",
+    "*://*.edpuzzle.com/*",
+    "*://*.i-ready.com/*",
+    "*://*.edmentum.com/*",
+    "*://*.plato.com/*",
+    "*://*.mymathlab.com/*",
+    "*://*.mathxl.com/*",
+    "*://*.webwork.maa.org/*",
+    "*://*.webassign.net/*",
+    "*://*.mheducation.com/*",
+    "*://*.ixl.com/*",
+    "*://*.quizizz.com/*",
+    "*://*.wayground.com/*",
+    "*://*.hawkeslearning.com/*"
+  ],
+  "optional_host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Adaptive Scholar",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.instructure.com/*",
+        "*://*.canvaslms.com/*",
+        "*://*.blackboard.com/*",
+        "*://*.blackboardlearn.com/*",
+        "*://*.moodlecloud.com/*",
+        "*://*.brightspace.com/*",
+        "*://*.d2l.com/*",
+        "*://*.schoology.com/*",
+        "*://*.aleks.com/*",
+        "*://*.knewton.com/*",
+        "*://*.learnosity.com/*",
+        "*://*.deltamath.com/*",
+        "*://*.edpuzzle.com/*",
+        "*://*.i-ready.com/*",
+        "*://*.edmentum.com/*",
+        "*://*.plato.com/*",
+        "*://*.mymathlab.com/*",
+        "*://*.mathxl.com/*",
+        "*://*.webwork.maa.org/*",
+        "*://*.webassign.net/*",
+        "*://*.mheducation.com/*",
+        "*://*.ixl.com/*",
+        "*://*.quizizz.com/*",
+        "*://*.wayground.com/*",
+        "*://*.hawkeslearning.com/*"
+      ],
+      "js": [
+        "content/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "commands": {
+    "toggle-study-mode": {
+      "description": "Open the Adaptive Scholar side panel",
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      }
+    }
+  },
+  "minimum_chrome_version": "116",
+  "homepage_url": "https://adaptivescholar.app"
+}

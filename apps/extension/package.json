@@ -1,0 +1,25 @@
+{
+  "name": "@adaptive-scholar/extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Adaptive Scholar Chrome extension (Manifest V3) by Adaptive AI \u2014 an Adaptation Living LLC company.",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@adaptive-scholar/shared": "*"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "author": "Adaptation Living LLC",
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,38 @@
+{
+  "appName": "Adaptive Scholar",
+  "company": "Adaptation Living LLC",
+  "platformBrand": "Adaptive AI",
+  "tagline": "Understand any question \u2014 step by step.",
+  "description": "Adaptive Scholar is an AI study companion that helps students understand and work through questions with step-by-step explanations. Every answer is independently fact-checked by a second verifier model using live web sources and calculator checks before it is delivered. All features are free and ungated.",
+  "category": "Education",
+  "distributionType": "Agency",
+  "installationType": "Location",
+  "oauth": {
+    "redirectUri": "https://adaptivescholar.app/api/ghl/oauth/callback",
+    "scopes": [
+      "contacts.readonly"
+    ]
+  },
+  "webhook": {
+    "url": "https://adaptivescholar.app/api/ghl/webhook",
+    "events": [
+      "INSTALL",
+      "UNINSTALL"
+    ]
+  },
+  "customPages": [
+    {
+      "name": "Adaptive Scholar",
+      "url": "https://adaptivescholar.app/embed/study",
+      "menuLabel": "Adaptive Scholar"
+    }
+  ],
+  "links": {
+    "website": "https://adaptivescholar.app/",
+    "privacyPolicy": "https://adaptivescholar.app/privacy",
+    "termsOfService": "https://adaptivescholar.app/terms",
+    "support": "https://adaptivescholar.app/contact",
+    "academicIntegrity": "https://adaptivescholar.app/academic-integrity"
+  },
+  "pricing": "Free \u2014 no paid tiers, no feature gates"
+}
