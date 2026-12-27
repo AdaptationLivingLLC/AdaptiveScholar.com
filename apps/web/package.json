@@ -12,6 +12,7 @@
   "dependencies": {
     "@adaptive-scholar/shared": "*",
     "@neondatabase/serverless": "^1.2.2",
+    "@vercel/oidc": "^6.0.8",
     "better-sqlite3": "^13.2.0",
     "jose": "^6.3.1",
     "mathjs": "^15.3.0",

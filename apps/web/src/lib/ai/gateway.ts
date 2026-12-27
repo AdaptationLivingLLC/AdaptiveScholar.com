@@ -1,3 +1,5 @@
+import { getVercelOidcTokenSync } from "@vercel/oidc";
+
 /**
  * Vercel AI Gateway client (OpenAI-compatible chat completions).
  * All model IDs are configurable via environment variables so the platform can
@@ -25,7 +27,8 @@ export function getModelConfig(): GatewayModelConfig {
 }
 
 export function gatewayBaseUrl(): string {
-  return (process.env.AI_GATEWAY_BASE_URL || "https://ai-gateway.vercel.sh/v1").replace(/\/+$/, "");
+  const base = (process.env.AI_GATEWAY_BASE_URL?.trim() || "https://ai-gateway.vercel.sh/v1").replace(/\/+$/, "");
+  return base === "https://ai-gateway.vercel.sh" ? base + "/v1" : base;
 }
 
 function gatewayCredential(): string {
@@ -33,7 +36,12 @@ function gatewayCredential(): string {
   if (key) return key;
   // Never send Vercel's project identity to a custom provider.
   if (gatewayBaseUrl() !== "https://ai-gateway.vercel.sh/v1") return "";
-  return process.env.VERCEL_OIDC_TOKEN?.trim() || "";
+  try {
+    // Vercel functions receive the deployment identity in their request context.
+    return getVercelOidcTokenSync().trim();
+  } catch {
+    return "";
+  }
 }
 
 export function isGatewayConfigured(): boolean {
