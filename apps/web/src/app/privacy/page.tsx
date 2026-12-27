@@ -11,7 +11,7 @@ export default function PrivacyPage() {
       <SiteHeader />
       <main className="container-narrow page-section stack">
         <h1>Privacy Policy</h1>
-        <p className="muted small">Last updated: {new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</p>
+        <p className="muted small">Updated December 27, 2026</p>
         <div className="card stack">
           <h2>What {PRODUCT_NAME} collects</h2>
           <ul>
@@ -19,9 +19,7 @@ export default function PrivacyPage() {
               <strong>Account data:</strong> your email address, optional name, and a securely hashed password.
             </li>
             <li>
-              <strong>Questions and solutions:</strong> the question text, optional images, options, and the generated
-              solution, stored so you can view your history. You can turn off history saving or set automatic
-              retention in Settings.
+              <strong>Questions and solutions:</strong> we process your question, answer options and any images you submit. With history enabled, we save question text, solutions, follow-ups and related details such as the source page URL and verification results. You can turn history off in Settings.
             </li>
             <li>
               <strong>Technical data:</strong> basic request metadata (timestamps, latency, model used, error codes)
@@ -46,7 +44,7 @@ export default function PrivacyPage() {
           <h2>Your choices</h2>
           <ul>
             <li>Turn off history saving in Settings.</li>
-            <li>Set history to auto-delete after 7, 30, or 90 days.</li>
+            <li>Choose a retention period. Expired items are removed when you next open your dashboard or history, or save another solution.</li>
             <li>Delete individual or all saved solutions at any time.</li>
             <li>Delete your account and all associated data in Settings.</li>
           </ul>

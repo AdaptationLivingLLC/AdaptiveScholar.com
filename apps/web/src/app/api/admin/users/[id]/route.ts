@@ -25,11 +25,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!parsed.success) return NextResponse.json({ error: "Invalid user update." }, { status: 400 });
 
   const db = getDb();
-  const target = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow | undefined;
+  const target = await db.prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow | undefined;
   if (!target) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
   if (parsed.data.role === "user" && target.role === "admin") {
-    const admins = db.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'admin'").get() as { c: number };
+    const admins = await db.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'admin'").get() as { c: number };
     if (admins.c <= 1) {
       return NextResponse.json({ error: "At least one administrator account is required." }, { status: 400 });
     }
@@ -43,11 +43,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       parsed.data.planExpiresAt !== undefined ? parsed.data.planExpiresAt : target.plan_expires_at,
   };
 
-  db.prepare(
+  await db.prepare(
     "UPDATE users SET role = ?, plan_id = ?, plan_status = ?, plan_expires_at = ?, updated_at = ? WHERE id = ?",
   ).run(next.role, next.plan_id, next.plan_status, next.plan_expires_at, new Date().toISOString(), id);
 
-  const updated = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow;
+  const updated = await db.prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow;
   return NextResponse.json({
     user: {
       id: updated.id,

@@ -36,7 +36,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <h1 style={{ fontSize: "1.6rem" }}>{isSignup ? "Create your free account" : "Welcome back"}</h1>
         <p className="muted small" style={{ marginBottom: 0 }}>
           {isSignup
-            ? "Free forever. Every feature included — no paywalls, no quotas, no credit card."
+            ? "Create your study profile and keep your work in one place."
             : "Sign in to continue studying with Adaptive Scholar."}
         </p>
       </div>

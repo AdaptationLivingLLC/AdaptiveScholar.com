@@ -1,24 +1,25 @@
+import { ghlConfigured, ghlScopes } from "@/lib/ghl";
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
   const clientId = process.env.GHL_CLIENT_ID;
-  if (!clientId) {
+  if (!clientId || !ghlConfigured()) {
     return NextResponse.json(
-      { error: "GHL_CLIENT_ID is not set. Register the app in the HighLevel developer portal and add the credentials to .env.local." },
-      { status: 400 },
+      { error: "HighLevel installation is currently unavailable." },
+      { status: 503 },
     );
   }
   const origin = new URL(request.url).origin;
   const redirectUri = process.env.GHL_REDIRECT_URI || `${origin}/api/ghl/oauth/callback`;
-  const scopes = process.env.GHL_SCOPES || "contacts.readonly";
+  const scopes = ghlScopes().join(" ");
   const state = crypto.randomBytes(16).toString("hex");
 
   const authorizeUrl = new URL("https://marketplace.gohighlevel.com/oauth/chooselocation");
   authorizeUrl.searchParams.set("response_type", "code");
   authorizeUrl.searchParams.set("redirect_uri", redirectUri);
   authorizeUrl.searchParams.set("client_id", clientId);
-  authorizeUrl.searchParams.set("scope", scopes);
+  if (scopes) authorizeUrl.searchParams.set("scope", scopes);
   authorizeUrl.searchParams.set("state", state);
 
   const response = NextResponse.redirect(authorizeUrl);

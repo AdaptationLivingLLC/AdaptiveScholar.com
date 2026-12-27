@@ -1,3 +1,4 @@
+import { neon } from "@neondatabase/serverless";
 import Database from "better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
@@ -174,13 +175,73 @@ function migrate(database: Database.Database): void {
   ensureColumn(database, "users", "plan_expires_at", "TEXT");
 }
 
-const globalForDb = globalThis as unknown as { __adaptiveScholarDb?: Database.Database };
+// Keep local SQLite for development. Vercel instances must share durable storage.
+type Result = { rows: unknown[]; changes: number };
+type Execute = (query: string, params: unknown[], read: boolean) => Promise<Result>;
 
-export function getDb(): Database.Database {
-  if (!globalForDb.__adaptiveScholarDb) {
-    globalForDb.__adaptiveScholarDb = createDb();
+function localStore(): Execute {
+  const sqlite = createDb();
+  return async (query, params, read) => {
+    const stmt = sqlite.prepare(query);
+    if (read) return { rows: stmt.all(...params), changes: 0 };
+    return { rows: [], changes: stmt.run(...params).changes };
+  };
+}
+
+export function postgresSchema(): string[] {
+  // ISO timestamps remain text for compatibility with existing history filters.
+  return SCHEMA.replaceAll(" COLLATE NOCASE", "")
+    .replaceAll("DEFAULT (datetime('now'))", "DEFAULT (CURRENT_TIMESTAMP::text)")
+    .replaceAll(" INTEGER", " BIGINT")
+    .split(";").map(s => s.trim()).filter(Boolean);
+}
+
+export function postgresQuery(query: string): string {
+  let index = 0;
+  // All statements here use positional ? placeholders. User values stay bound.
+  return query.replaceAll("?", () => "$" + (++index)).replaceAll(" LIKE ", " ILIKE ");
+}
+
+function postgresStore(url: string): Execute {
+  const sql = neon(url, { fullResults: true });
+  const scope = () => sql`SET LOCAL search_path = adaptive_scholar, pg_catalog`;
+  let ready: Promise<unknown> | null = null;
+  const initialize = () => sql.transaction([
+    sql`SELECT pg_advisory_xact_lock(hashtext('adaptive_scholar_schema_v1'))`,
+    sql`CREATE SCHEMA IF NOT EXISTS adaptive_scholar`,
+    scope(),
+    ...postgresSchema().map(stmt => sql.query(stmt, [])),
+  ]);
+  return async (query, params) => {
+    if (!ready) ready = initialize().catch(error => { ready = null; throw error; });
+    await ready;
+    const [, result] = await sql.transaction([scope(), sql.query(postgresQuery(query), params)]);
+    // Neon returns bigint aggregates as strings. Convert only integer result columns.
+    const integers = (result.fields ?? []).filter(f => f.dataTypeID === 20).map(f => f.name);
+    for (const row of result.rows) {
+      for (const key of integers) if (row[key] != null) row[key] = Number(row[key]);
+    }
+    return { rows: result.rows, changes: result.rowCount ?? 0 };
+  };
+}
+
+let store: Execute | undefined;
+export function getDb() {
+  if (!store) {
+    const url = process.env.DATABASE_URL?.trim();
+    if (!url && process.env.VERCEL) throw new Error("Persistent storage is not configured");
+    store = url ? postgresStore(url) : localStore();
   }
-  return globalForDb.__adaptiveScholarDb;
+  const execute = store;
+  return {
+    prepare(query: string) {
+      return {
+        get: async (...args: unknown[]) => (await execute(query, args, true)).rows[0],
+        all: async (...args: unknown[]) => (await execute(query, args, true)).rows,
+        run: async (...args: unknown[]) => execute(query, args, false),
+      };
+    },
+  };
 }
 
 export function newId(): string {

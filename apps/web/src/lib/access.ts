@@ -29,9 +29,9 @@ export function paywallInfo(config: AppConfig): PaywallPublicInfo {
   };
 }
 
-export function countSolvesToday(userId: string): number {
+export async function countSolvesToday(userId: string): Promise<number> {
   const start = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
-  const row = getDb().prepare("SELECT COUNT(*) as c FROM solves WHERE user_id = ? AND created_at >= ?").get(userId, start) as {
+  const row = await getDb().prepare("SELECT COUNT(*) as c FROM solves WHERE user_id = ? AND created_at >= ?").get(userId, start) as {
     c: number;
   };
   return row.c;
@@ -54,11 +54,11 @@ export type GateResult =
       paywall?: PaywallPublicInfo;
     };
 
-export function evaluateSolveGate(
+export async function evaluateSolveGate(
   user: AuthUser,
   config: AppConfig,
   input: { mode?: StudyMode; hasImages?: boolean },
-): GateResult {
+): Promise<GateResult> {
   if (config.advanced.maintenanceMode) {
     return { allowed: false, status: 403, code: "MAINTENANCE", error: config.advanced.maintenanceMessage };
   }
@@ -109,7 +109,7 @@ export function evaluateSolveGate(
     };
   }
   if (free.dailyQuestionLimit >= 0) {
-    const used = countSolvesToday(user.id);
+    const used = await countSolvesToday(user.id);
     if (used >= free.dailyQuestionLimit && access.paywall.enforcement === "hard") {
       return {
         allowed: false,
@@ -124,13 +124,13 @@ export function evaluateSolveGate(
 }
 
 /** Returns a nudge when the user's free usage crosses the admin-defined sensitivity threshold. */
-export function buildPaywallNudge(user: AuthUser, config: AppConfig): { message: string; ctaLabel: string; ctaUrl: string } | undefined {
+export async function buildPaywallNudge(user: AuthUser, config: AppConfig): Promise<{ message: string; ctaLabel: string; ctaUrl: string } | undefined> {
   if (!isGatedUser(user, config)) return undefined;
   const access = config.access;
   if (!access.paywall.showUpgradeBanner) return undefined;
   const limit = access.freeTier.dailyQuestionLimit;
   if (limit < 0) return undefined;
-  const used = countSolvesToday(user.id);
+  const used = await countSolvesToday(user.id);
   const percent = Math.min(100, Math.round((used / Math.max(1, limit)) * 100));
   const threshold = 100 - access.paywall.sensitivity; // 0 => only at 100%; 100 => immediately
   if (percent >= threshold) {

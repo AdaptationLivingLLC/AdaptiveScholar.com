@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Study — embedded" };
 
 export default async function EmbedStudyPage() {
   const user = await getCurrentUser();
-  const config = getAppConfig();
+  const config = await getAppConfig();
   return (
     <main className="embed-shell stack">
       <EmbedAutoHeight />

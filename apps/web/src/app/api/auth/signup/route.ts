@@ -11,7 +11,7 @@ const BodySchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    if (!getAppConfig().features.allowSignups) {
+    if (!(await getAppConfig()).features.allowSignups) {
       return NextResponse.json({ error: "New sign-ups are currently closed." }, { status: 403 });
     }
     const parsed = BodySchema.safeParse(await request.json());
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    const row = createUser(parsed.data.email, parsed.data.password, parsed.data.name);
+    const row = await createUser(parsed.data.email, parsed.data.password, parsed.data.name);
     await setSessionCookie(row.id);
     return NextResponse.json({ user: toAuthUser(row) }, { status: 201 });
   } catch (error) {

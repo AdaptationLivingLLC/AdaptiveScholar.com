@@ -1,6 +1,11 @@
 import crypto from "node:crypto";
 
-const PEPPER = process.env.TOKEN_HASH_PEPPER || "adaptive-scholar-dev-pepper";
+function pepper(): string {
+  if (process.env.NODE_ENV === "production" && !process.env.TOKEN_HASH_PEPPER?.trim()) {
+    throw new Error("Extension connection unavailable");
+  }
+  return process.env.TOKEN_HASH_PEPPER || "adaptive-scholar-dev-pepper";
+}
 
 export function sha256Hex(value: string): string {
   return crypto.createHash("sha256").update(value).digest("hex");
@@ -11,11 +16,11 @@ export function normalizeConnectCode(code: string): string {
 }
 
 export function hashConnectCode(code: string): string {
-  return sha256Hex(`connect:${normalizeConnectCode(code)}:${PEPPER}`);
+  return sha256Hex(`connect:${normalizeConnectCode(code)}:${pepper()}`);
 }
 
 export function hashExtensionToken(token: string): string {
-  return sha256Hex(`ext:${token}:${PEPPER}`);
+  return sha256Hex(`ext:${token}:${pepper()}`);
 }
 
 /** Human-friendly one-time code, e.g. "K7QM-3XPD". */

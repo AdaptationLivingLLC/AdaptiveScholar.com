@@ -46,21 +46,14 @@ export function ExtensionConnect({ extensionId, appUrl }: { extensionId?: string
           Scholar backend. Everything it does is visible and user-initiated.
         </p>
 
+        <p className="muted small">
+          The extension is in preview. If you don’t have a copy, you can use the{" "}
+          <a href="/study">web workspace</a> without installing anything.
+        </p>
         <ol className="small" style={{ paddingLeft: 18, margin: 0 }}>
-          <li>Build the extension: <code>npm run build:extension</code> (from the repo root).</li>
-          <li>
-            Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, click{" "}
-            <strong>Load unpacked</strong>, and choose <code>apps/extension/dist</code>.
-          </li>
-          <li>
-            Copy the extension’s ID into <code>apps/web/.env.local</code> as <code>NEXT_PUBLIC_EXTENSION_ID</code>{" "}
-            if you want a one-click connect link. (Optional — the connect code works without it.)
-          </li>
-          <li>
-            In the extension popup → <strong>Server &amp; settings</strong>, set the API base URL to <code>{appUrl}</code>
-            (production default: <code>https://adaptivescholar.app</code>).
-          </li>
-          <li>Generate a connect code below, paste it into the extension popup, and click Connect.</li>
+          <li>Open the extension and check the API base URL in Server &amp; settings.</li>
+          <li>Generate a code below. Paste it into the extension and click Connect.</li>
+          <li>Keep this code private. It grants access to your account.</li>
         </ol>
 
         {extensionId ? (
@@ -104,10 +97,6 @@ export function ExtensionConnect({ extensionId, appUrl }: { extensionId?: string
 
       <div className="card-soft small">
         <strong>API base URL for the extension:</strong> <code>{appUrl}</code>
-        <div className="tiny muted" style={{ marginTop: 6 }}>
-          The default server URL is <code>https://adaptivescholar.app</code>. For local development use
-          <code>http://localhost:3000</code> in the extension popup’s Server &amp; settings.
-        </div>
       </div>
     </div>
   );

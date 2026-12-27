@@ -1,10 +1,10 @@
 import type { SolveInput, SolveResult } from "@adaptive-scholar/shared";
 import { getDb, newId, type SolveRow } from "./db";
 
-export function saveSolve(userId: string, input: SolveInput, result: SolveResult): SolveResult {
+export async function saveSolve(userId: string, input: SolveInput, result: SolveResult): Promise<SolveResult> {
   const id = newId();
   const now = new Date().toISOString();
-  getDb()
+  await getDb()
     .prepare(
       `INSERT INTO solves
         (id, user_id, question_text, question_type, subject, site, page_url, mode, answer, answer_text,
@@ -88,16 +88,16 @@ export function serializeSolve(row: SolveRow): SerializedSolve {
   };
 }
 
-export function purgeExpiredHistory(userId: string, retentionDays: number | null): void {
+export async function purgeExpiredHistory(userId: string, retentionDays: number | null): Promise<void> {
   if (!retentionDays || retentionDays <= 0) return;
   const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
-  getDb().prepare("DELETE FROM solves WHERE user_id = ? AND created_at < ?").run(userId, cutoff);
+  await getDb().prepare("DELETE FROM solves WHERE user_id = ? AND created_at < ?").run(userId, cutoff);
 }
 
-export function listSolves(
+export async function listSolves(
   userId: string,
   opts: { q?: string; subject?: string; favorite?: boolean; limit: number; offset: number },
-): { items: SerializedSolve[]; total: number } {
+): Promise<{ items: SerializedSolve[]; total: number }> {
   const where: string[] = ["user_id = ?"];
   const params: unknown[] = [userId];
   if (opts.q?.trim()) {
@@ -115,8 +115,8 @@ export function listSolves(
   }
   const clause = where.join(" AND ");
   const db = getDb();
-  const totalRow = db.prepare(`SELECT COUNT(*) as count FROM solves WHERE ${clause}`).get(...params) as { count: number };
-  const rows = db
+  const totalRow = await db.prepare(`SELECT COUNT(*) as count FROM solves WHERE ${clause}`).get(...params) as { count: number };
+  const rows = await db
     .prepare(`SELECT * FROM solves WHERE ${clause} ORDER BY created_at DESC LIMIT ? OFFSET ?`)
     .all(...params, opts.limit, opts.offset) as SolveRow[];
   return { items: rows.map(serializeSolve), total: totalRow.count };

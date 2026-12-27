@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { getAppConfig } from "@/lib/config";
 
-export function SiteFooter() {
-  const { branding } = getAppConfig();
+export async function SiteFooter() {
+  const { branding } = await getAppConfig();
   const year = new Date().getFullYear();
   return (
     <footer className="site-footer">

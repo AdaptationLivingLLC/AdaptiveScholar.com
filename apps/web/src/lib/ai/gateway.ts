@@ -28,8 +28,16 @@ export function gatewayBaseUrl(): string {
   return (process.env.AI_GATEWAY_BASE_URL || "https://ai-gateway.vercel.sh/v1").replace(/\/+$/, "");
 }
 
+function gatewayCredential(): string {
+  const key = process.env.AI_GATEWAY_API_KEY?.trim();
+  if (key) return key;
+  // Never send Vercel's project identity to a custom provider.
+  if (gatewayBaseUrl() !== "https://ai-gateway.vercel.sh/v1") return "";
+  return process.env.VERCEL_OIDC_TOKEN?.trim() || "";
+}
+
 export function isGatewayConfigured(): boolean {
-  return Boolean(process.env.AI_GATEWAY_API_KEY && process.env.AI_GATEWAY_API_KEY.trim().length > 10);
+  return gatewayCredential().length > 10;
 }
 
 export class GatewayError extends Error {
@@ -114,9 +122,9 @@ function messageText(content: unknown): string {
  */
 export async function chatCompletionJSON<T = unknown>(options: ChatCompletionOptions): Promise<T> {
   if (!isGatewayConfigured()) {
-    throw new GatewayError("AI_GATEWAY_API_KEY is not configured", 0, "NOT_CONFIGURED");
+    throw new GatewayError("The study service is unavailable", 0, "NOT_CONFIGURED");
   }
-  const apiKey = process.env.AI_GATEWAY_API_KEY!.trim();
+  const apiKey = gatewayCredential();
   const url = `${gatewayBaseUrl()}/chat/completions`;
 
   const userContent: string | ContentPart[] =

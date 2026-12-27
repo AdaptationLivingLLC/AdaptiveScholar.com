@@ -9,19 +9,19 @@ export async function GET(request: Request) {
   const db = getDb();
   const today = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
 
-  const users = (db.prepare("SELECT COUNT(*) as c FROM users").get() as { c: number }).c;
-  const admins = (db.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'admin'").get() as { c: number }).c;
+  const users = (await db.prepare("SELECT COUNT(*) as c FROM users").get() as { c: number }).c;
+  const admins = (await db.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'admin'").get() as { c: number }).c;
   const paidUsers = (
-    db.prepare("SELECT COUNT(*) as c FROM users WHERE plan_id != 'free' AND plan_status = 'active'").get() as { c: number }
+    await db.prepare("SELECT COUNT(*) as c FROM users WHERE plan_id != 'free' AND plan_status = 'active'").get() as { c: number }
   ).c;
-  const solves = (db.prepare("SELECT COUNT(*) as c FROM solves").get() as { c: number }).c;
+  const solves = (await db.prepare("SELECT COUNT(*) as c FROM solves").get() as { c: number }).c;
   const solvesToday = (
-    db.prepare("SELECT COUNT(*) as c FROM solves WHERE created_at >= ?").get(today) as { c: number }
+    await db.prepare("SELECT COUNT(*) as c FROM solves WHERE created_at >= ?").get(today) as { c: number }
   ).c;
   const verified = (
-    db.prepare("SELECT COUNT(*) as c FROM solves WHERE verified = 1").get() as { c: number }
+    await db.prepare("SELECT COUNT(*) as c FROM solves WHERE verified = 1").get() as { c: number }
   ).c;
-  const avg = db
+  const avg = await db
     .prepare("SELECT COALESCE(AVG(latency_ms), 0) as latency, COALESCE(AVG(confidence), 0) as confidence FROM solves")
     .get() as { latency: number; confidence: number };
 

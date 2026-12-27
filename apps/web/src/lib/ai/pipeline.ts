@@ -157,24 +157,10 @@ export function buildDemoResult(input: SolveInput, latencyMs: number): SolveResu
   return {
     subject: input.subject || "General",
     questionType: input.questionType && input.questionType !== "AUTO" ? input.questionType : "OTHER",
-    answer: "AI provider not configured",
-    answerText: "Add a Vercel AI Gateway key to enable verified answers.",
-    steps: [
-      {
-        title: "Connect Vercel AI Gateway",
-        body: "Create an API key in the Vercel dashboard (Team “Adaptive AI” → AI Gateway → API Keys) and put it in apps/web/.env.local as AI_GATEWAY_API_KEY.",
-      },
-      {
-        title: "Model configuration",
-        body: "Set AI_SOLVER_MODEL (default google/gemini-3.5-flash-lite) and AI_VERIFIER_MODEL (default anthropic/claude-haiku-5.5). Restart the web app.",
-      },
-      {
-        title: "Ask again",
-        body: "Once the key is saved, your question is solved by the solver model, checked against live web sources and calculator checks, and only then delivered to you with a verification badge.",
-      },
-    ],
-    explanation:
-      "This is demo mode. Adaptive Scholar is running without an AI provider key, so no answer was generated. Add AI_GATEWAY_API_KEY to apps/web/.env.local and restart the server to turn on the solver + fact-checking agent pipeline.",
+    answer: "Study service unavailable",
+    answerText: "Please try again later.",
+    steps: [],
+    explanation: "No answer was generated. Keep your question and retry when the study service is available.",
     confidence: 0,
     model: "demo",
     models: { solver: "demo", verifier: "demo", escalation: null },

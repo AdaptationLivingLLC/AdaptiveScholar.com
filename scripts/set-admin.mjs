@@ -5,17 +5,36 @@
  * Usage (from the repo root):
  *   node scripts/set-admin.mjs you@example.com
  *
- * Reads DATABASE_PATH from the environment, or uses apps/web/.env.local, or falls
+ * For Neon, export DATABASE_URL and pass a verified account ID after the email.
+ * For local SQLite this reads DATABASE_PATH from the environment, or uses apps/web/.env.local, or falls
  * back to apps/web/data/adaptive-scholar.db.
  */
 import fs from "node:fs";
 import path from "node:path";
+import { neon } from "@neondatabase/serverless";
 import Database from "better-sqlite3";
 
 const email = process.argv[2]?.trim().toLowerCase();
 if (!email) {
   console.error("Usage: node scripts/set-admin.mjs <email>");
   process.exit(1);
+}
+
+if (process.env.DATABASE_URL) {
+  const userId = process.argv[3]?.trim();
+  if (!userId) {
+    console.error("Pass a verified user ID after the email address when promoting a hosted account.");
+    process.exit(1);
+  }
+  const sql = neon(process.env.DATABASE_URL);
+  const rows = await sql`UPDATE adaptive_scholar.users SET role = 'admin', updated_at = ${new Date().toISOString()}
+                         WHERE email = ${email} AND id = ${userId} RETURNING id`;
+  if (!rows.length) {
+    console.error("No matching account. Verify both the user ID and email address.");
+    process.exit(1);
+  }
+  console.log("Administrator role granted to the verified account.");
+  process.exit(0);
 }
 
 function readDatabasePath() {

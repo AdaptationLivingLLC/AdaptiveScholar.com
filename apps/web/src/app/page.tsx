@@ -8,14 +8,14 @@ import { LogoMark } from "@/components/Logo";
 const FEATURES = [
   {
     title: "Reality-checked answers",
-    body: "Every answer is independently fact-checked by a second verifier model using live web sources and calculator checks before it reaches you.",
+    body: "A second model can check a solution against calculator results and available sources. Review the verification label before relying on an answer.",
   },
   {
     title: "Smart model routing",
     body: "Adaptive Scholar reads the subject and question type, picks the right model for accuracy and speed, and escalates to a stronger model if the verifier rejects a draft.",
   },
   {
-    title: "Every question type",
+    title: "Multiple question types",
     body: "Multiple choice, multiple select, true/false, fill-in-the-blank, short answer, essay, matching, ordering, numeric, and code.",
   },
   {
@@ -23,7 +23,7 @@ const FEATURES = [
     body: "Attach a screenshot or diagram. Vision models read graphs, figures, and equations, while extracted math text is checked with a calculator engine.",
   },
   {
-    title: "Chrome extension for LMS pages",
+    title: "Chrome extension preview",
     body: "Double-click or select a question on Canvas, Blackboard, Moodle, Brightspace, Schoology, and more to get a visible, step-by-step explanation in your side panel.",
   },
   {
@@ -35,19 +35,19 @@ const FEATURES = [
     body: "Hints first, answer revealed only when you ask — built to help you actually learn the material instead of copying an answer.",
   },
   {
-    title: "Free and ungated",
-    body: "Every feature, every model route, every question type, and unlimited questions — free for every signed-in user. No paywalls, tiers, or quotas.",
+    title: "History controls",
+    body: "You decide whether to save questions. Change your retention period in Settings or clear your history.",
   },
 ];
 
 const FAQS = [
   {
     q: "What makes Adaptive Scholar different from a plain AI chatbot?",
-    a: "A chatbot gives you one model's first draft. Adaptive Scholar runs a two-stage pipeline: a solver model works the problem, then an independent verifier model re-solves it and checks factual claims against live web sources and calculator checks. You see the work, the confidence, and the sources.",
+    a: "You can choose hints or a worked example. A second model can review the solution, and you can inspect the result and available sources.",
   },
   {
-    q: "Is it really free?",
-    a: "Yes. Every feature is free and available to every signed-in user. There are no paid plans, trials, upgrade walls, credit systems, or daily question limits.",
+    q: "Do I need a payment card to create an account?",
+    a: "No. You can create an account without entering payment details.",
   },
   {
     q: "What question types are supported?",
@@ -59,7 +59,7 @@ const FAQS = [
   },
   {
     q: "How accurate is it?",
-    a: "The verifier checks every answer independently; if it cannot confirm an answer, the result is clearly labeled “Not independently verified”. Answers that depend on facts include the sources the verifier used. No AI is perfect — always review the worked steps and verify before submitting.",
+    a: "AI can make mistakes, including when a second model agrees. Review the worked steps, check the sources and compare the result with your course materials.",
   },
   {
     q: "Is it allowed during proctored exams?",
@@ -67,12 +67,12 @@ const FAQS = [
   },
   {
     q: "Is my data private?",
-    a: "Adaptive Scholar never captures LMS passwords, cookies, or hidden fields, never sells your data, and lets you turn off history saving, set automatic retention, export your data, or delete your account at any time.",
+    a: "Adaptive Scholar never captures LMS passwords, cookies, or hidden fields, never sells your data, and lets you turn off history saving, set automatic retention, or delete your account at any time.",
   },
 ];
 
-export default function HomePage() {
-  const { branding, access } = getAppConfig();
+export default async function HomePage() {
+  const { branding, access } = await getAppConfig();
   const activePlans = access.plans.filter((plan) => plan.active);
   return (
     <>
@@ -86,21 +86,20 @@ export default function HomePage() {
             <h1>{branding.tagline}</h1>
             <p className="lead">
               {branding.productName} by {branding.platformName} — an {branding.companyName} company. Solve questions
-              step by step, then let an independent fact-checking agent check the work, live web sources, and
-              calculator results before you ever see the answer.
+              step by step, practice with hints, and review answer checks and sources when available.
             </p>
             <div className="hero-actions">
               <Link href="/signup" className="btn btn-primary">
                 Get started free
               </Link>
               <Link href="/extension" className="btn">
-                Get the Chrome extension
+                Chrome extension preview
               </Link>
             </div>
             <div className="trust-row">
-              <span>✓ 100% free — no paywalls or quotas</span>
-              <span>✓ Reality-checked answers with sources</span>
-              <span>✓ Works on 20+ learning platforms</span>
+              <span>✓ Practice with hints</span>
+              <span>✓ Answer checks</span>
+              <span>✓ Study in your browser</span>
               <span>✓ No credit card required</span>
             </div>
           </div>
@@ -109,7 +108,7 @@ export default function HomePage() {
         <section className="page-section" id="how">
           <div className="container">
             <h2 className="section-title">How it works</h2>
-            <p className="section-sub">Three steps from question to a verified, explained answer.</p>
+            <p className="section-sub">Three steps from a question to a worked example.</p>
             <div className="grid grid-3">
               <div className="card">
                 <span className="step-num">01</span>
@@ -123,13 +122,12 @@ export default function HomePage() {
                 <span className="step-num">02</span>
                 <h3>Solver + fact-checker run</h3>
                 <p className="muted small">
-                  A fast solver model works the problem. An independent verifier model re-solves it, checks factual
-                  claims against live web search results, and runs calculator checks on numeric steps.
+                  A model works through the problem. A second model can use sources and calculator results to check the steps.
                 </p>
               </div>
               <div className="card">
                 <span className="step-num">03</span>
-                <h3>Read the verified answer</h3>
+                <h3>Review the solution</h3>
                 <p className="muted small">
                   You get step-by-step reasoning, the final answer, a confidence score, and the sources and checks
                   used by the verifier — clearly labeled as verified, corrected, or unverified.
@@ -159,7 +157,7 @@ export default function HomePage() {
         <section className="page-section" id="features">
           <div className="container">
             <h2 className="section-title">Built for real understanding</h2>
-            <p className="section-sub">Everything is included, free, and ungated for every signed-in user.</p>
+            <p className="section-sub">Use a hint, work through an example or revisit a question.</p>
             <div className="grid grid-3">
               {FEATURES.map((f) => (
                 <div className="card" key={f.title}>
@@ -179,12 +177,10 @@ export default function HomePage() {
               <div>
                 <LogoMark size={44} />
                 <h2 className="section-title" style={{ marginTop: 14 }}>
-                  Answers grounded in reality, not just generation
+                  How answer checks work
                 </h2>
                 <p className="muted small">
-                  The verifier is a different model family from the solver, so it does not simply agree with the first
-                  draft. When live sources disagree with the solver, the verifier corrects the answer or rejects it
-                  and escalates to a stronger model.
+                  A second model can flag a mistake, suggest a correction or mark a result as unverified. Check the worked steps against your own materials.
                 </p>
                 <Link href="/signup" className="btn btn-primary" style={{ marginTop: 8 }}>
                   Try it free
@@ -197,7 +193,7 @@ export default function HomePage() {
                 </div>
                 <div className="card-soft small">
                   <strong>2 · Retrieval &amp; calculator tools</strong>
-                  <div className="muted">Fetches live web sources for factual claims and deterministically evaluates numeric expressions.</div>
+                  <div className="muted">Checks numeric expressions and looks for sources when web search is enabled.</div>
                 </div>
                 <div className="card-soft small">
                   <strong>3 · Independent verifier model</strong>
@@ -205,7 +201,7 @@ export default function HomePage() {
                 </div>
                 <div className="card-soft small">
                   <strong>4 · Final answer</strong>
-                  <div className="muted">Delivered with a verification badge, confidence score, steps, and citations.</div>
+                  <div className="muted">Review the steps, verification status and any available citations.</div>
                 </div>
               </div>
             </div>
@@ -285,7 +281,7 @@ export default function HomePage() {
             <div className="card" style={{ textAlign: "center", padding: 40 }}>
               <h2 className="section-title">Ready to understand any question?</h2>
               <p className="section-sub" style={{ margin: "0 auto 20px" }}>
-                Create a free account, ask a question in the web app, or install the Chrome extension.
+                Create a free account and ask your first question in the web app.
               </p>
               <div className="row" style={{ justifyContent: "center" }}>
                 <Link href="/signup" className="btn btn-primary">

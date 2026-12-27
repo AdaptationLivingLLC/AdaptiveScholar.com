@@ -10,7 +10,7 @@ export async function POST() {
 
   const code = generateConnectCode();
   const expiresAt = Date.now() + 15 * 60 * 1000;
-  getDb()
+  await getDb()
     .prepare("INSERT INTO extension_connect_codes (id, user_id, code_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
     .run(newId(), user.id, hashConnectCode(code), expiresAt, Date.now());
   return NextResponse.json({ code, expiresAt, expiresInSeconds: 900 });

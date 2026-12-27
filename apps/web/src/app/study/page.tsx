@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Study workspace" };
 export default async function StudyPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const config = getAppConfig();
+  const config = await getAppConfig();
   return (
     <>
       <SiteHeader />
@@ -19,8 +19,7 @@ export default async function StudyPage() {
         <div>
           <h1 style={{ fontSize: "1.8rem", marginBottom: 4 }}>Study workspace</h1>
           <p className="muted" style={{ marginBottom: 0 }}>
-            Ask any question — {config.branding.productName} solves it and an independent fact-checker verifies it before
-            delivery.
+            Ask a question, review each step and check the result against your course materials.
           </p>
         </div>
         {config.features.webWorkspaceEnabled ? (

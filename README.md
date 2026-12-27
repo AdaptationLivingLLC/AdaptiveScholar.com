@@ -75,10 +75,7 @@ npm run build:extension   # builds apps/extension/dist
 1. Open `http://localhost:3000/signup` and create an account.
    In local development the **first account becomes administrator** automatically.
 2. Open `/admin` to control every setting of the app.
-3. In production, set `ADMIN_EMAILS=you@example.com` before signing up, or promote an account with:
-   ```bash
-   npm run admin:promote -- you@example.com
-   ```
+3. For hosted PostgreSQL, export the correct DATABASE_URL in a trusted operator shell. Independently verify ownership of both the email and user ID before running `npm run admin:promote -- you@example.com verified-user-id`. A production signup always starts as an ordinary user.
 
 ### AI provider key
 
@@ -139,21 +136,22 @@ Set these environment variables in Vercel (Project → Settings → Environment 
 |---|---|
 | `AUTH_SECRET` | long random string (`openssl rand -hex 32`) |
 | `NEXT_PUBLIC_APP_URL` | `https://adaptivescholar.app` |
-| `AI_GATEWAY_API_KEY` | Vercel AI Gateway key |
+| `AI_GATEWAY_API_KEY` | Gateway key, or use Vercel runtime OIDC for the default endpoint |
 | `AI_GATEWAY_BASE_URL` | `https://ai-gateway.vercel.sh/v1` |
 | `AI_SOLVER_MODEL` | `google/gemini-3.5-flash-lite` |
 | `AI_VERIFIER_MODEL` | `anthropic/claude-haiku-5.5` |
 | `AI_ESCALATION_MODEL` | `google/gemini-3.8-flash` |
 | `SEARCH_PROVIDER` | `auto` |
 | `TAVILY_API_KEY` | optional (recommended) |
-| `ADMIN_EMAILS` | your admin email address |
+| `DATABASE_URL` | Neon PostgreSQL connection, required on Vercel |
+| `TOKEN_HASH_PEPPER` | independent random secret for extension pairing |
 | `GHL_CLIENT_ID` / `GHL_CLIENT_SECRET` | when registering the GoHighLevel app |
 
 ### Database note (important for production)
 
-Local development uses SQLite (`apps/web/data/adaptive-scholar.db`). Vercel's serverless filesystem is ephemeral. For a production deployment that must keep accounts and history permanently, connect a hosted database (Turso/libSQL, Neon Postgres, or Supabase) and update `apps/web/src/lib/db.ts`. The schema in `db.ts` maps directly.
+Local development without DATABASE_URL uses SQLite. Vercel requires DATABASE_URL for shared durable storage. On first use the app initializes a dedicated `adaptive_scholar` schema in Neon. The database role needs schema and table creation privileges. Existing SQLite rows are not imported. Back up and migrate any existing accounts separately before switching a populated instance. Keep development, preview and production databases separate.
 
-For a quick preview deployment before the hosted database is connected, set `DATABASE_PATH=/tmp/adaptive-scholar.db` in Vercel (ephemeral — data may reset between cold starts).
+Use `/api/ext/health` to confirm database availability and credential presence. Confirm real model generation separately. Issuing model requests may incur costs.
 
 ### Custom domain
 
@@ -163,7 +161,7 @@ The production domain is **`https://adaptivescholar.app`**. In Vercel → Projec
 
 ## GoHighLevel Marketplace
 
-The app includes everything needed to list it as a HighLevel Marketplace app and embed the study workspace as a Custom Page:
+The draft integration is for a private pilot. Paid location access and single sign-on are still pending.
 
 - OAuth install flow: `/api/ghl/oauth/start` → `/api/ghl/oauth/callback`
 - Webhook receiver: `/api/ghl/webhook`

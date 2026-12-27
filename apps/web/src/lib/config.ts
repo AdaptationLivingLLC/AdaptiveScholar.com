@@ -23,32 +23,32 @@ function withEnvDefaults(config: AppConfig): AppConfig {
   };
 }
 
-export function getAppConfig(): AppConfig {
+export async function getAppConfig(): Promise<AppConfig> {
   try {
-    const row = getDb().prepare("SELECT config FROM app_config WHERE id = 1").get() as { config: string } | undefined;
+    const row = await getDb().prepare("SELECT config FROM app_config WHERE id = 1").get() as { config: string } | undefined;
     if (row) {
       const parsed = JSON.parse(row.config) as unknown;
       return mergeConfig(withEnvDefaults(DEFAULT_APP_CONFIG), parsed);
     }
-  } catch (error) {
-    console.error("[config] failed to read app_config, falling back to defaults", error);
+  } catch {
+    throw new Error("Could not load application settings.");
   }
   return withEnvDefaults(DEFAULT_APP_CONFIG);
 }
 
-export function getAppConfigUpdatedAt(): string | null {
+export async function getAppConfigUpdatedAt(): Promise<string | null> {
   try {
-    const row = getDb().prepare("SELECT updated_at FROM app_config WHERE id = 1").get() as { updated_at: string } | undefined;
+    const row = await getDb().prepare("SELECT updated_at FROM app_config WHERE id = 1").get() as { updated_at: string } | undefined;
     return row?.updated_at ?? null;
   } catch {
     return null;
   }
 }
 
-export function saveAppConfig(patch: unknown): AppConfig {
-  const current = getAppConfig();
+export async function saveAppConfig(patch: unknown): Promise<AppConfig> {
+  const current = await getAppConfig();
   const next = mergeConfig(current, patch);
-  getDb()
+  await getDb()
     .prepare(
       `INSERT INTO app_config (id, config, updated_at) VALUES (1, ?, ?)
        ON CONFLICT(id) DO UPDATE SET config = excluded.config, updated_at = excluded.updated_at`,
@@ -57,9 +57,9 @@ export function saveAppConfig(patch: unknown): AppConfig {
   return next;
 }
 
-export function resetAppConfig(): AppConfig {
+export async function resetAppConfig(): Promise<AppConfig> {
   const next = withEnvDefaults(DEFAULT_APP_CONFIG);
-  getDb()
+  await getDb()
     .prepare(
       `INSERT INTO app_config (id, config, updated_at) VALUES (1, ?, ?)
        ON CONFLICT(id) DO UPDATE SET config = excluded.config, updated_at = excluded.updated_at`,
@@ -68,8 +68,8 @@ export function resetAppConfig(): AppConfig {
   return next;
 }
 
-export function getPublicConfig(): PublicAppConfig {
-  return toPublicConfig(getAppConfig());
+export async function getPublicConfig(): Promise<PublicAppConfig> {
+  return toPublicConfig(await getAppConfig());
 }
 
 export interface PlanHolder {

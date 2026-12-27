@@ -32,7 +32,7 @@ export async function PATCH(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid settings." }, { status: 400 });
 
   const db = getDb();
-  const row = db.prepare("SELECT * FROM users WHERE id = ?").get(user.id) as UserRow;
+  const row = await db.prepare("SELECT * FROM users WHERE id = ?").get(user.id) as UserRow;
   const nextName = parsed.data.name !== undefined ? parsed.data.name.trim() || null : row.name;
   const nextSettings = parsed.data.settings
     ? { ...user.settings }
@@ -49,13 +49,13 @@ export async function PATCH(request: Request) {
       ? parsed.data.settings.historyRetentionDays
       : row.history_retention_days;
 
-  db.prepare("UPDATE users SET name = ?, settings = ?, history_retention_days = ?, updated_at = ? WHERE id = ?").run(
+  await db.prepare("UPDATE users SET name = ?, settings = ?, history_retention_days = ?, updated_at = ? WHERE id = ?").run(
     nextName,
     JSON.stringify(nextSettings),
     retention,
     new Date().toISOString(),
     user.id,
   );
-  const updated = db.prepare("SELECT * FROM users WHERE id = ?").get(user.id) as UserRow;
+  const updated = await db.prepare("SELECT * FROM users WHERE id = ?").get(user.id) as UserRow;
   return NextResponse.json({ user: toAuthUser(updated) });
 }

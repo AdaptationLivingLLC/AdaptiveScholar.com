@@ -3,9 +3,10 @@ import { z } from "zod";
 import { authenticateRequest } from "@/lib/auth";
 import { getDb, newId, type SolveRow } from "@/lib/db";
 import { solveQuestion } from "@/lib/ai/pipeline";
-import { saveSolve } from "@/lib/solves";
+import { purgeExpiredHistory, saveSolve } from "@/lib/solves";
 import { getAppConfig } from "@/lib/config";
-import { isGatedUser, paywallInfo } from "@/lib/access";
+import { checkRateLimit } from "@/lib/rateLimit";
+import { evaluateSolveGate, isGatedUser, paywallInfo } from "@/lib/access";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
   const user = await authenticateRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in to ask a follow-up." }, { status: 401 });
 
-  const config = getAppConfig();
+  const config = await getAppConfig();
   if (config.advanced.maintenanceMode) {
     return NextResponse.json({ error: config.advanced.maintenanceMessage, code: "MAINTENANCE" }, { status: 503 });
   }
@@ -44,16 +45,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid follow-up request." }, { status: 400 });
   }
 
-  const parent = getDb()
+  await purgeExpiredHistory(user.id, user.historyRetentionDays);
+  const parent = await getDb()
     .prepare("SELECT * FROM solves WHERE id = ? AND user_id = ?")
     .get(parsed.data.solveId, user.id) as SolveRow | undefined;
   if (!parent) return NextResponse.json({ error: "That solution was not found." }, { status: 404 });
+
+  const mode = parent.mode as "study" | "quick" | "practice";
+  const gate = await evaluateSolveGate(user, config, { mode });
+  if (!gate.allowed) {
+    return NextResponse.json({ error: gate.error, code: gate.code, paywall: gate.paywall }, { status: gate.status });
+  }
+  const rate = checkRateLimit(`solve:${user.id}`, config.limits.rateLimitPerMinute);
+  if (!rate.allowed) {
+    return NextResponse.json({ error: "Please wait a moment before retrying." }, {
+      status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) },
+    });
+  }
 
   const combined = [
     "The student is asking a follow-up about a previous question.",
     "",
     `Previous question: ${parent.question_text}`,
-    `Previous verified answer: ${parent.answer}${parent.answer_text ? ` (${parent.answer_text})` : ""}`,
+    `Previous answer: ${parent.answer}${parent.answer_text ? ` (${parent.answer_text})` : ""}`,
     `Previous explanation: ${parent.explanation.slice(0, 6_000)}`,
     "",
     `Follow-up question: ${parsed.data.question}`,
@@ -66,41 +80,31 @@ export async function POST(request: Request) {
         subject: parent.subject ?? undefined,
         questionType: "AUTO",
         site: parent.site ?? undefined,
-        mode: (parent.mode as "study" | "quick" | "practice") ?? "study",
+        mode,
       },
       { config },
     );
     let savedId: string | undefined;
-    if (config.features.historyEnabled && user.settings?.saveHistory !== false && !result.demo) {
-      const saved = saveSolve(
+    const historyAllowed = !isGatedUser(user, config) || config.access.freeTier.allowHistory;
+    if (config.features.historyEnabled && historyAllowed && user.settings?.saveHistory !== false && !result.demo) {
+      const saved = await saveSolve(
         user.id,
         { questionText: parsed.data.question, subject: parent.subject ?? undefined, site: parent.site ?? undefined },
         result,
       );
       savedId = saved.solveId;
+      const now = new Date().toISOString();
+      await getDb().prepare(
+        `INSERT INTO solve_followups (id, solve_id, user_id, role, content, created_at)
+         VALUES (?, ?, ?, 'user', ?, ?), (?, ?, ?, 'assistant', ?, ?)`,
+      ).run(
+        newId(), parent.id, user.id, parsed.data.question, now,
+        newId(), parent.id, user.id, `${result.answer}\n\n${result.explanation}`, now,
+      );
     }
-    const db = getDb();
-    const now = new Date().toISOString();
-    db.prepare("INSERT INTO solve_followups (id, solve_id, user_id, role, content, created_at) VALUES (?, ?, ?, 'user', ?, ?)").run(
-      newId(),
-      parent.id,
-      user.id,
-      parsed.data.question,
-      now,
-    );
-    db.prepare("INSERT INTO solve_followups (id, solve_id, user_id, role, content, created_at) VALUES (?, ?, ?, 'assistant', ?, ?)").run(
-      newId(),
-      parent.id,
-      user.id,
-      `${result.answer}\n\n${result.explanation}`,
-      now,
-    );
     return NextResponse.json({ ...result, solveId: savedId ?? result.solveId });
-  } catch (error) {
-    console.error("[api/solve/follow-up]", error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Follow-up failed." },
-      { status: 502 },
-    );
+  } catch {
+    console.error("[api/solve/follow-up] Study request failed");
+    return NextResponse.json({ error: "Could not complete this follow-up. Please try again." }, { status: 502 });
   }
 }

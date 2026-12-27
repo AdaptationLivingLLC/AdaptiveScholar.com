@@ -7,6 +7,6 @@ export async function POST(request: Request) {
   if (!auth?.startsWith("Bearer ")) return NextResponse.json({ error: "Missing token." }, { status: 401 });
   const token = auth.slice(7).trim();
   if (!token) return NextResponse.json({ error: "Missing token." }, { status: 401 });
-  getDb().prepare("UPDATE extension_tokens SET revoked_at = ? WHERE token_hash = ?").run(Date.now(), hashExtensionToken(token));
+  await getDb().prepare("UPDATE extension_tokens SET revoked_at = ? WHERE token_hash = ?").run(Date.now(), hashExtensionToken(token));
   return NextResponse.json({ ok: true });
 }

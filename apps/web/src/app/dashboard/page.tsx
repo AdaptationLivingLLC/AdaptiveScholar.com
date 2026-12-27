@@ -1,3 +1,4 @@
+import { purgeExpiredHistory } from "@/lib/solves";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -12,22 +13,23 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
+  await purgeExpiredHistory(user.id, user.historyRetentionDays);
   const db = getDb();
-  const stats = db
+  const stats = await db
     .prepare(
       `SELECT COUNT(*) as total,
-              COALESCE(AVG(confidence), 0) as avgConfidence,
-              SUM(CASE WHEN verified = 1 THEN 1 ELSE 0 END) as verifiedCount
+              COALESCE(AVG(confidence), 0) as "avgConfidence",
+              SUM(CASE WHEN verified = 1 THEN 1 ELSE 0 END) as "verifiedCount"
        FROM solves WHERE user_id = ?`,
     )
     .get(user.id) as { total: number; avgConfidence: number; verifiedCount: number };
-  const subjects = db
+  const subjects = await db
     .prepare(
       `SELECT subject, COUNT(*) as count FROM solves WHERE user_id = ? AND subject IS NOT NULL
        GROUP BY subject ORDER BY count DESC LIMIT 5`,
     )
     .all(user.id) as Array<{ subject: string; count: number }>;
-  const recent = db
+  const recent = await db
     .prepare("SELECT id, question_text, subject, question_type, answer, verified, created_at FROM solves WHERE user_id = ? ORDER BY created_at DESC LIMIT 5")
     .all(user.id) as Array<{
     id: string;
@@ -38,7 +40,7 @@ export default async function DashboardPage() {
     verified: number;
     created_at: string;
   }>;
-  const extensionTokens = db
+  const extensionTokens = await db
     .prepare("SELECT COUNT(*) as count FROM extension_tokens WHERE user_id = ? AND revoked_at IS NULL")
     .get(user.id) as { count: number };
 
@@ -52,7 +54,7 @@ export default async function DashboardPage() {
               Welcome{user.name ? `, ${user.name}` : ""}
             </h1>
             <p className="muted" style={{ marginBottom: 0 }}>
-              {user.email} · All features unlocked and free
+              {user.email} · {user.planId === "free" ? "Free account" : user.planId}
             </p>
           </div>
           <Link href="/study" className="btn btn-primary">

@@ -21,6 +21,7 @@ export interface AuthUser {
 }
 
 function secretKey(): Uint8Array {
+  if (process.env.NODE_ENV === "production" && !process.env.AUTH_SECRET?.trim()) throw new Error("Authentication unavailable");
   const secret = process.env.AUTH_SECRET || "dev-only-insecure-secret-change-me";
   return new TextEncoder().encode(secret);
 }
@@ -77,8 +78,8 @@ export function toAuthUser(row: UserRow): AuthUser {
   };
 }
 
-export function findUserById(id: string): AuthUser | null {
-  const row = getDb().prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow | undefined;
+export async function findUserById(id: string): Promise<AuthUser | null> {
+  const row = await getDb().prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow | undefined;
   return row ? toAuthUser(row) : null;
 }
 
@@ -106,14 +107,14 @@ export async function authenticateRequest(request: Request): Promise<AuthUser | 
     const token = auth.slice(7).trim();
     if (!token) return null;
     const db = getDb();
-    const row = db
+    const row = await db
       .prepare(
         `SELECT u.* FROM extension_tokens t JOIN users u ON u.id = t.user_id
          WHERE t.token_hash = ? AND t.revoked_at IS NULL`,
       )
       .get(hashExtensionToken(token)) as UserRow | undefined;
     if (!row) return null;
-    db.prepare("UPDATE extension_tokens SET last_used_at = ? WHERE token_hash = ?").run(Date.now(), hashExtensionToken(token));
+    await db.prepare("UPDATE extension_tokens SET last_used_at = ? WHERE token_hash = ?").run(Date.now(), hashExtensionToken(token));
     return toAuthUser(row);
   }
 
@@ -149,9 +150,9 @@ export async function clearSessionCookie(): Promise<void> {
   store.delete(SESSION_COOKIE);
 }
 
-export function createUser(email: string, password: string, name?: string): UserRow {
+export async function createUser(email: string, password: string, name?: string): Promise<UserRow> {
   const db = getDb();
-  const existing = db.prepare("SELECT id FROM users WHERE email = ?").get(email.trim().toLowerCase());
+  const existing = await db.prepare("SELECT id FROM users WHERE email = ?").get(email.trim().toLowerCase());
   if (existing) throw new Error("EMAIL_IN_USE");
   const now = new Date().toISOString();
   const id = newId();
@@ -162,17 +163,18 @@ export function createUser(email: string, password: string, name?: string): User
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
-  if (adminEmails.includes(normalizedEmail)) {
+  if (process.env.NODE_ENV !== "production" && !process.env.DATABASE_URL && !process.env.VERCEL && adminEmails.includes(normalizedEmail)) {
     role = "admin";
-  } else if (process.env.NODE_ENV !== "production") {
+  } else if (process.env.NODE_ENV !== "production" && !process.env.DATABASE_URL && !process.env.VERCEL) {
     // Local development convenience: the very first account becomes admin.
-    const adminCount = db.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'admin'").get() as { c: number };
+    const adminCount = await db.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'admin'").get() as { c: number };
     if (adminCount.c === 0) role = "admin";
   }
 
-  db.prepare(
+  const created = await db.prepare(
     `INSERT INTO users (id, email, name, password_hash, role, plan_id, plan_status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'free', 'active', ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, 'free', 'active', ?, ?) ON CONFLICT(email) DO NOTHING`,
   ).run(id, normalizedEmail, name?.trim() || null, hashPassword(password), role, now, now);
-  return db.prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow;
+  if (!created.changes) throw new Error("EMAIL_IN_USE");
+  return await db.prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow;
 }

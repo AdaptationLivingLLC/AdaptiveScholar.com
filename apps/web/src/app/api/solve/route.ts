@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sign in to solve questions." }, { status: 401 });
   }
 
-  const config = getAppConfig();
+  const config = await getAppConfig();
   if (config.advanced.maintenanceMode) {
     return NextResponse.json(
       { error: config.advanced.maintenanceMessage, code: "MAINTENANCE" },
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const gate = evaluateSolveGate(user, config, {
+  const gate = await evaluateSolveGate(user, config, {
     mode: parsed.data.input.mode,
     hasImages: (parsed.data.input.images?.length ?? 0) > 0,
   });
@@ -59,18 +59,18 @@ export async function POST(request: Request) {
 
     let payload: SolveResult = result;
     if (saveHistory) {
-      payload = saveSolve(user.id, parsed.data.input, result);
-      purgeExpiredHistory(user.id, user.historyRetentionDays);
+      payload = await saveSolve(user.id, parsed.data.input, result);
+      await purgeExpiredHistory(user.id, user.historyRetentionDays);
     }
 
-    const nudge = result.demo ? undefined : buildPaywallNudge(user, config);
+    const nudge = result.demo ? undefined : await buildPaywallNudge(user, config);
     if (nudge) payload = { ...payload, paywallNudge: nudge };
 
     return NextResponse.json(payload);
   } catch (error) {
-    console.error("[api/solve]", error);
+    console.error("[api/solve] Study request failed");
     const message = error instanceof Error ? error.message : "The solver could not complete this question.";
     const status = /rate|429/i.test(message) ? 429 : 502;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: status === 429 ? "Please wait a moment before retrying." : "Could not complete this question. Please try again." }, { status });
   }
 }

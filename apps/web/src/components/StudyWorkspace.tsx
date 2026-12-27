@@ -377,8 +377,7 @@ export function StudyWorkspace({
           {loading ? "Solving + fact-checking…" : "Solve & verify"}
         </button>
         <p className="tiny muted" style={{ margin: 0 }}>
-          Two-model pipeline: a solver model answers, then an independent verifier cross-checks the work against live
-          web sources and calculator checks before the answer is delivered.
+          AI can make mistakes. Review the steps and any available checks against your course materials.
         </p>
       </form>
 
@@ -402,16 +401,15 @@ export function StudyWorkspace({
           </div>
         ) : !result ? (
           <div className="stack" style={{ padding: "18px 4px" }}>
-            <h2 style={{ marginBottom: 0 }}>Your verified answer appears here</h2>
+            <h2 style={{ marginBottom: 0 }}>Your solution appears here</h2>
             <p className="muted small">
-              Every response shows the worked steps, the final answer, a confidence score, and the sources and
-              calculator checks used by the fact-checking agent.
+              Look for worked steps, explanations and any available sources or calculator checks.
             </p>
             <ul className="muted small" style={{ margin: 0, paddingLeft: 18 }}>
               <li>Multiple choice, multiple select, true/false, fill-in-the-blank</li>
               <li>Short answer, essay, matching, ordering, numeric, and code questions</li>
               <li>Diagram and formula understanding from attached images</li>
-              <li>100% free — no paywalls, quotas, or upgrades</li>
+              <li>Choose whether to save questions in Settings</li>
             </ul>
           </div>
         ) : (
@@ -460,9 +458,7 @@ export function StudyWorkspace({
 
             {result.demo ? (
               <div className="alert alert-warn">
-                <strong>Demo mode.</strong> No AI provider key is configured, so no answer was generated. Add{" "}
-                <code>AI_GATEWAY_API_KEY</code> to <code>apps/web/.env.local</code> to turn on the solver +
-                fact-checking pipeline.
+                <strong>Study service unavailable.</strong> No answer was generated. Please try again later.
               </div>
             ) : null}
 

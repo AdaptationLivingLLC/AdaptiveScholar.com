@@ -5,8 +5,8 @@ import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = { title: "Contact" };
 
-export default function ContactPage() {
-  const { branding } = getAppConfig();
+export default async function ContactPage() {
+  const { branding } = await getAppConfig();
   return (
     <>
       <SiteHeader />

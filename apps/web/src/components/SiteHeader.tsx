@@ -6,7 +6,7 @@ import { LogoutButton } from "./LogoutButton";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
-  const { branding } = getAppConfig();
+  const { branding } = await getAppConfig();
   const announcement = branding.announcement;
   return (
     <header className="site-header">

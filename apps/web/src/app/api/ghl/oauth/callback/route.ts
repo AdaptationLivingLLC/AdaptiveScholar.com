@@ -1,3 +1,4 @@
+import { ghlConfigured } from "@/lib/ghl";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getDb, newId } from "@/lib/db";
@@ -15,10 +16,11 @@ export async function GET(request: Request) {
   }
   const clientId = process.env.GHL_CLIENT_ID;
   const clientSecret = process.env.GHL_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    return NextResponse.json({ error: "GHL_CLIENT_ID / GHL_CLIENT_SECRET are not configured." }, { status: 400 });
+  if (!clientId || !clientSecret || !ghlConfigured()) {
+    return NextResponse.json({ error: "HighLevel installation is currently unavailable." }, { status: 503 });
   }
 
+  store.delete("ghl_oauth_state");
   const tokenUrl = new URL("https://services.leadconnectorhq.com/oauth/token");
   const body = new URLSearchParams({
     client_id: clientId,
@@ -39,7 +41,7 @@ export async function GET(request: Request) {
     const data = (await tokenResponse.json().catch(() => ({}))) as Record<string, unknown>;
     if (!tokenResponse.ok) {
       return NextResponse.json(
-        { error: "HighLevel rejected the token exchange.", detail: data },
+        { error: "HighLevel rejected the token exchange." },
         { status: 502 },
       );
     }
@@ -49,40 +51,16 @@ export async function GET(request: Request) {
     if (!locationId) {
       return NextResponse.json({ error: "HighLevel did not return a locationId." }, { status: 502 });
     }
-    const expiresIn = Number(data.expires_in ?? 86_400);
-    const expiresAt = Date.now() + (Number.isFinite(expiresIn) ? expiresIn : 86_400) * 1000;
+    // No CRM calls are needed by the study workspace. Discard tokens.
     const now = new Date().toISOString();
-    const db = getDb();
-    db.prepare(
-      `INSERT INTO ghl_installations
-        (id, location_id, company_id, access_token, refresh_token, expires_at, scopes, raw, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    await getDb().prepare(
+      `INSERT INTO ghl_installations (id, location_id, company_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(location_id) DO UPDATE SET
-         company_id = excluded.company_id,
-         access_token = excluded.access_token,
-         refresh_token = excluded.refresh_token,
-         expires_at = excluded.expires_at,
-         scopes = excluded.scopes,
-         raw = excluded.raw,
-         updated_at = excluded.updated_at`,
-    ).run(
-      newId(),
-      locationId,
-      companyId || null,
-      typeof data.access_token === "string" ? data.access_token : null,
-      typeof data.refresh_token === "string" ? data.refresh_token : null,
-      expiresAt,
-      typeof data.scope === "string" ? data.scope : null,
-      JSON.stringify(data).slice(0, 10_000),
-      now,
-      now,
-    );
-
-    const response = NextResponse.redirect(new URL("/embed/study?ghl=connected", url.origin));
-    response.cookies.delete("ghl_oauth_state");
-    return response;
-  } catch (error) {
-    console.error("[ghl/oauth/callback]", error);
+         company_id = excluded.company_id, updated_at = excluded.updated_at`,
+    ).run(newId(), locationId, companyId || null, now, now);
+    return NextResponse.redirect(new URL("/embed/study?ghl=connected", url.origin));
+  } catch {
     return NextResponse.json({ error: "Could not complete HighLevel OAuth." }, { status: 502 });
   }
 }

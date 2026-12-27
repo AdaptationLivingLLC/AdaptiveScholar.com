@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   const guard = await guardAdmin(request);
   if ("response" in guard) return guard.response;
 
-  const rows = getDb()
+  const rows = await getDb()
     .prepare(
       `SELECT u.*, (SELECT COUNT(*) FROM solves s WHERE s.user_id = u.id) AS solves_count
        FROM users u ORDER BY u.created_at DESC LIMIT 500`,

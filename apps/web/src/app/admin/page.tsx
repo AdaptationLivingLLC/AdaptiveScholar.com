@@ -30,8 +30,8 @@ export default async function AdminPage() {
     );
   }
 
-  const config = getAppConfig();
-  const updatedAt = getAppConfigUpdatedAt();
+  const config = await getAppConfig();
+  const updatedAt = await getAppConfigUpdatedAt();
 
   return (
     <>

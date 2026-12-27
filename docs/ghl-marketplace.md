@@ -1,48 +1,36 @@
-# GoHighLevel Marketplace — setup guide
+# Adaptive Scholar in HighLevel
 
-Adaptive Scholar includes everything needed to register it as a HighLevel Marketplace app and embed the study workspace as a Custom Page inside GHL.
+**Private pilot draft.** The standalone web app defaults to free access. This repository does not establish a published listing, a customer subscription, or a paid entitlement.
 
-## What's already built
+## Commercial proposal
 
-| Feature | Route |
-|---|---|
-| OAuth start (redirects to HighLevel chooselocation) | `GET /api/ghl/oauth/start` |
-| OAuth callback (exchanges code for tokens, stores installation) | `GET /api/ghl/oauth/callback` |
-| Webhook receiver (install / uninstall events) | `POST /api/ghl/webhook` |
-| Embedded Custom Page | `/embed/study` |
-| Public config introspection | `GET /api/ghl/config` |
+Start with tutoring centers and test-prep programs. A center buys one subscription per HighLevel location. Its instructors invite learners, who use the web workspace without receiving access to the center’s CRM. Include a defined monthly question allowance so the center can budget for usage. Measure actual model calls, retries, image and retrieval costs during the pilot before choosing a price or committing to a margin.
 
-Environment variables (`apps/web/.env.local`):
+Test one concrete workflow first. A tutor walks a student through a worked example, switches to hints for the next problem and asks the student to explain their reasoning. A learner’s saved work stays private unless a separate sharing feature and permissions are introduced.
 
-```env
-GHL_CLIENT_ID=
-GHL_CLIENT_SECRET=
-GHL_REDIRECT_URI=https://adaptivescholar.app/api/ghl/oauth/callback
-GHL_SCOPES=contacts.readonly
-GHL_WEBHOOK_SECRET=
-```
+## Integration in this repository
 
-## Step-by-step: register the app with HighLevel
+| Route | Current behavior |
+| --- | --- |
+| `/api/ghl/config` | Reports configuration and proposed endpoints. This does not prove an install succeeded. |
+| `/api/ghl/oauth/start` | Begins an app-initiated flow with a short-lived browser state cookie when configured. |
+| `/api/ghl/oauth/callback` | Exchanges the code, checks state and records the location and company IDs. It discards OAuth tokens. |
+| `/api/ghl/webhook` | Requires a signed event for this app and handles location installation records only. |
+| `/embed/study` | Uses a separate Adaptive Scholar session. If the browser blocks embedded cookies, open the full workspace. |
+| `/api/ext/health` | Checks storage and server configuration. Test actual answers separately. |
 
-1. Deploy the web app first (Vercel) so you have public HTTPS URLs.
-2. Create a developer account / app in the HighLevel Marketplace developer portal (developers.gohighlevel.com, "My Apps" / Marketplace).
-3. Fill in the app details from `marketplace/listing.md` and `marketplace/app-manifest.json`.
-4. Set the **Redirect URL** to `https://adaptivescholar.app/api/ghl/oauth/callback`.
-5. Add the **Webhook URL**: `https://adaptivescholar.app/api/ghl/webhook`.
-6. Select the minimum scopes you need. `contacts.readonly` is a placeholder — request only scopes the app actually uses.
-7. Configure a **Custom Page**:
-   - Name: `Adaptive Scholar`
-   - URL: `https://adaptivescholar.app/embed/study`
-   - The page posts its height to the parent frame (`adaptive-scholar:height`) so GHL can resize the iframe.
-8. Copy the app's **Client ID** and **Client Secret** into `GHL_CLIENT_ID` / `GHL_CLIENT_SECRET` in Vercel env vars and redeploy.
-9. In HighLevel, install the app on a test sub-account (run `/api/ghl/oauth/start` or use the marketplace install flow) and confirm:
-   - OAuth callback redirects to `/embed/study?ghl=connected`
-   - A row is created in `ghl_installations` with the `location_id`
-   - Uninstalling removes the row via the webhook
-10. Submit the app for Marketplace review with listing copy, screenshots, privacy policy (`/privacy`), terms (`/terms`), and support contact.
+## Before the private pilot
 
-## Notes
+1. Confirm DNS and HTTPS for the production hostname. Verify sign-in, history deletion, AI results and support contact delivery there.
+2. Register a private test app for a location. Confirm the actual install entry point and redirect contract. A direct callback without the original browser state will fail. Test both app-initiated and Marketplace-initiated installation.
+3. Configure the server environment with `GHL_APP_ID`, `GHL_CLIENT_ID`, `GHL_CLIENT_SECRET`, `GHL_REDIRECT_URI=https://adaptivescholar.app/api/ghl/oauth/callback` and `GHL_WEBHOOK_PUBLIC_KEY` from a trusted provider source. Keep secrets out of Git and browser code. Configure `GHL_SCOPES` only for reviewed features. No contact read access is used.
+4. Verify a real test delivery against the draft receiver. It expects a base64 Ed25519 signature in `x-ghl-signature` over the raw body with `appId`, `locationId` and `type` of `INSTALL` or `UNINSTALL`. Confirm the provider's current key, actual payload and retry behavior before relying on it. Validate a repeat install, duplicate delivery, uninstall and reinstall in an isolated location.
+5. Register the proposed Custom Page at `https://adaptivescholar.app/embed/study`. Verify iframe behavior, session continuity, mobile layout, accessibility and a full-page fallback in the actual agency and sub-account interfaces.
 
-- The embedded page uses the user's Adaptive Scholar session in that browser. For a fully seamless in-portal login inside GHL, add a GHL-aware sign-in handoff (e.g. pass a short-lived signed token from a GHL custom menu link) in a later phase.
-- Webhook signature verification should be added before production (HighLevel signs webhook payloads; consult current HighLevel docs for the exact header/algorithm).
-- Marketplace review requirements change; verify current details in HighLevel's official documentation before submitting.
+## Before charging customers
+
+- Establish a verified HighLevel identity handoff and a server-side location membership model. Prevent a member of one location from reading another location’s data. Include invite, removal and account recovery tests.
+- Choose billing ownership and approve plan terms. Link subscriptions to locations and authorize both web and extension requests against current entitlements. An OAuth installation alone must never award a paid plan.
+- Implement reliable subscription reconciliation, including duplicate and out-of-order notifications, expiration, failed renewal, cancellation and uninstall. Verify the entire lifecycle with test payments in two independent locations.
+- Meter actual usage atomically and independently of student history. A learner can disable or delete history. The existing history-based counter is unsuitable for billing or enforcing a commercial allowance.
+- Verify support, data handling, learner consent, retention, cancellation and refund language. Approve the final listing, pricing and screenshots only after testing.

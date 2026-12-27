@@ -5,7 +5,7 @@ import { generateExtensionToken, hashConnectCode, hashExtensionToken } from "@/l
 import { getAppConfig } from "@/lib/config";
 
 export async function POST(request: Request) {
-  if (!getAppConfig().features.extensionEnabled) {
+  if (!(await getAppConfig()).features.extensionEnabled) {
     return NextResponse.json({ error: "The Chrome extension is currently disabled by the administrator." }, { status: 403 });
   }
   let raw: unknown;
@@ -18,16 +18,15 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Enter the connect code from your dashboard." }, { status: 400 });
 
   const db = getDb();
-  const codeRow = db
-    .prepare("SELECT id, user_id FROM extension_connect_codes WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?")
-    .get(hashConnectCode(parsed.data.code), Date.now()) as { id: string; user_id: string } | undefined;
+  const codeRow = await db
+    .prepare("UPDATE extension_connect_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL AND expires_at > ? RETURNING id, user_id")
+    .get(Date.now(), hashConnectCode(parsed.data.code), Date.now()) as { id: string; user_id: string } | undefined;
   if (!codeRow) {
     return NextResponse.json({ error: "That connect code is invalid or expired. Generate a new one on the Extension page." }, { status: 400 });
   }
 
   const token = generateExtensionToken();
-  db.prepare("UPDATE extension_connect_codes SET used_at = ? WHERE id = ?").run(Date.now(), codeRow.id);
-  db.prepare(
+  await db.prepare(
     "INSERT INTO extension_tokens (id, user_id, token_hash, device_label, user_agent, created_at) VALUES (?, ?, ?, ?, ?, ?)",
   ).run(
     newId(),
@@ -38,7 +37,7 @@ export async function POST(request: Request) {
     Date.now(),
   );
 
-  const userRow = db.prepare("SELECT * FROM users WHERE id = ?").get(codeRow.user_id) as UserRow | undefined;
+  const userRow = await db.prepare("SELECT * FROM users WHERE id = ?").get(codeRow.user_id) as UserRow | undefined;
   if (!userRow) return NextResponse.json({ error: "Account no longer exists." }, { status: 400 });
 
   return NextResponse.json({
